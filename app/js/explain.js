@@ -45,7 +45,7 @@ export function leftOver(P) {
 export function loadLine(P) {
   const F = P.win.detail.F; return `Together ${f(F.total, 0)} kN: ${f(F.cut, 0)} kN cutting, ${F.form ? f(F.form, 0) + ' kN forming, ' : ''}${F.hold ? f(F.hold, 0) + ' kN holding the blank, ' : ''}${f(F.strip, 0)} kN stripping. ${cap(an(P.press))} ${P.press} t press is loaded to ${f(F.total / 9.81 / P.press * 100, 0)} %.`;
 }
-export const costNote = (P, set) => `Per part at ${set.volume.toLocaleString('en')} a year over ${set.years} years. Metal is pitch × width × thickness, less the scrap value. The die costs about ${usd(P.win.cost.tool)}: a base price plus an amount per station that grows with pitch × width.`;
+export const costNote = (P, set) => `Per part at ${set.volume.toLocaleString('en')} a year over ${set.years} years. Metal is pitch × width × thickness, less the scrap value. The die costs about ${usd(Math.round(P.win.cost.tool / 100) * 100)}: a base price plus an amount per station that grows with pitch × width.`;
 export const COST_HEAD = ['Layout', 'Metal', 'Press time', 'Set-up', 'Die', 'After the die', 'Total', 'Ranked at'];
 export const costRows = P => P.list.map(q => [typeName(q) + (q === P.win ? ' (shown)' : ''), usd(q.cost.mat), usd(q.cost.press), usd(q.cost.setup), usd(q.cost.die), q.cost.after ? usd(q.cost.after) : '–', usd(q.cost.total), usd(q.score)]);
 // why a layout is ranked dearer than it is

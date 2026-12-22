@@ -34,6 +34,18 @@ jobs:
           go test -v .
       - name: Try the app
         run: desktop/try_app.ps1
+      - name: Temporary, compare with the build on Linux and show the window
+        run: |
+          Get-ChildItem -Recurse -File desktop/web, desktop/rsrc_windows_amd64.syso | Get-FileHash -Algorithm SHA256 | ForEach-Object { "HASH $($_.Hash.ToLower()) $($_.Path.Replace('\', '/').Split('/desktop/')[1])" }
+          go version -m desktop/dist/SheetMetalChecker.exe | ForEach-Object { "MOD $_" }
+          Add-Type -AssemblyName System.Drawing
+          $b = [System.Drawing.Image]::FromFile("$pwd/desktop/dist/try/window.png")
+          $m = New-Object System.IO.MemoryStream
+          $c = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
+          $q = New-Object System.Drawing.Imaging.EncoderParameters 1
+          $q.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 60L
+          $b.Save($m, $c, $q)
+          [Convert]::ToBase64String($m.ToArray()) -split '(.{4000})' | Where-Object { $_ } | ForEach-Object { "PIC $_" }
       - uses: actions/upload-artifact@v7
         with:
           name: SheetMetalChecker

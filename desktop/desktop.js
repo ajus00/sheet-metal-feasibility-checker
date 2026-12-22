@@ -30,7 +30,7 @@
     const until = async (what, f, ms = 90000) => { for (const t = Date.now(); !f();) { if (Date.now() - t > ms) throw new Error('waited too long for ' + what); await new Promise(r => setTimeout(r, 100)); } };
     try {
       const t = performance.now(); await until('the die', () => !$('#die').hidden && !$('#dieBody').hidden); out.ready_ms = Math.round(performance.now() - t);
-      Object.assign(out, { file: $('#sampleNote').textContent, strip: text('#stripTitle'), die: text('#dieTitle'), lead: text('#dieLead'), view3d: !!$('#dieView canvas') && $('#dieNoView').hidden, font: document.fonts.check('17px Inter') });
+      Object.assign(out, { file: $('#sampleNote').textContent, strip: text('#stripTitle'), die: text('#dieTitle'), lead: text('#dieLead'), view3d: !!$('#dieView canvas') && $('#dieNoView').hidden, font: document.fonts.check('17px Inter'), view: [innerWidth, innerHeight, devicePixelRatio], screen: [screen.width, screen.height] });
       out.saved = []; for (const [bar, kind] of [['#stripBody .actions', 'strip'], ['#dieBody .actions', 'die'], ['#dlButtons', 'report']]) {
         const note = bar === '#dlButtons' ? $('#dlMsg') : $(bar + ' [data-msg]'); note.textContent = ''; $(`${bar} [data-dl=${kind}]`).click(); await until('saving the ' + kind, () => note.textContent, 30000); out.saved.push(note.textContent);
       }

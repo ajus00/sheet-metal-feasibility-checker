@@ -20,7 +20,7 @@ const wrap = (text, pad = '', width = 100) => {
 };
 const title = s => `\n${s}\n${'-'.repeat(s.length)}`;
 const columns = rows => { const n = rows[0].map((_, k) => Math.max(...rows.map(r => plain(r[k]).length))); return rows.map(r => '  ' + r.map((c, k) => (k ? plain(c).padStart(n[k]) : plain(c).padEnd(n[k]))).join('  ')).join('\n'); };
-const ruleText = r => [`  ${plain(r.name)}: ${plain(w.val(r))}`, wrap(`${w.dot(w.cap(r.how))}${r.sub && r.sub !== r.how ? ` ${r.sub}` : ''}`, '      '), ...(r.why ? [wrap(r.why, '      ')] : []), ...w.sourcesOf(r.src).map(s => wrap(`Source: ${s.t}${s.u ? ` ${s.u}` : ''}`, '      '))].join('\n');
+const ruleText = r => [`  ${plain(r.name)}: ${plain(w.val(r))}`.trimEnd(), wrap(`${w.dot(w.cap(r.how))}${r.sub && r.sub !== r.how ? ` ${r.sub}` : ''}`, '      '), ...(r.why ? [wrap(r.why, '      ')] : []), ...w.sourcesOf(r.src).map(s => wrap(`Source: ${s.t}${s.u ? ` ${s.u}` : ''}`, '      '))].join('\n');
 
 // every fix the app suggests, applied until none is left (the "Apply all fixes" button)
 function fixAll(an, base, set) {
