@@ -1,0 +1,60 @@
+# Builds SheetMetalChecker.exe on Windows and tries it there: the window opens, a sample part goes through,
+# the strip, the die and the report are saved. A version tag (v1.2.3) puts the .exe on the releases page.
+name: Windows app
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+    paths: ["app/**", "desktop/**", "tools/build_desktop.py", ".github/workflows/windows-app.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.5"
+          cache-dependency-path: desktop/go.sum
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Build
+        run: python tools/build_desktop.py
+      - name: Test the parts
+        working-directory: desktop
+        run: |
+          go vet .
+          go test -v .
+      - name: Try the app
+        run: desktop/try_app.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: SheetMetalChecker
+          path: desktop/dist/SheetMetalChecker.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: what-the-app-made
+          path: desktop/dist/try/
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: SheetMetalChecker
+      - run: gh release create "$GITHUB_REF_NAME" SheetMetalChecker.exe --repo "$GITHUB_REPOSITORY" --title "Sheet Metal Feasibility Checker ${GITHUB_REF_NAME#v}" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
