@@ -19,6 +19,8 @@
   strip that was designed. The report, the JSON export and notebook 06 include the strip and the
   die.
 * A STEP file can be dropped anywhere on the page.
+* Inside Claude, a new version of the page reloads it for whoever has it open. The open part, the
+  settings, the changes and the chosen strip now come back by themselves.
 * **Docs:** [How the strip and the die are designed](docs/strip-and-die.md), with 62 rules and their
   sources.
 

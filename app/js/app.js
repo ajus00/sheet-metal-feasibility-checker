@@ -89,9 +89,11 @@ async function openFile(file) {
 async function openBuffer(buf, name, sampleId) {
   await nextFrame();
   let parsed;
-  try { parsed = loadStep(new TextDecoder().decode(buf)); }
+  const text = new TextDecoder().decode(buf);
+  try { parsed = loadStep(text); }
   catch (e) { status('This file could not be read as STEP: ' + e.message, false); return; }
   if (!parsed.bodies.length) { status('No solid body found in this file. Export the part as a solid, not as surfaces.', false); return; }
+  keepFile(sampleId ? '' : text);
   app.parsed = parsed; app.fileName = name; app.sampleId = sampleId; app.mods = []; app.sel = null; app.pick = null;
   app.meshes = new Map();
   const bodies = parsed.bodies; $('#bodyRow').hidden = bodies.length < 2;
@@ -481,4 +483,21 @@ async function openGiven() {
   try { const r = await fetch('opened.json'); if (!r.ok) throw new Error(await r.text()); const d = await r.json(); await openBuffer(new TextEncoder().encode(d.step), d.name, null); }
   catch (e) { status('The file could not be opened: ' + e.message, false); }
 }
-if (desktop && desktop.opened) openGiven(); else { $('#sample').value = startId; openSample(startId); }
+// Inside Claude a new version of this page reloads it for everyone who has it open. The part, the settings, the changes and
+// the chosen strip then come back by themselves. An opened file waits in this browser tab and goes nowhere else.
+const FILE = KEY + '-file', hot = window.claude && window.claude.hot;
+function keepFile(text) { if (hot) try { sessionStorage.removeItem(FILE); if (text) sessionStorage.setItem(FILE, text); } catch { } }
+async function start(state) {
+  const was = state && state.v === 1 ? state : null, sample = was && SAMPLES.some(s => s.id === was.sample); let text = null;
+  if (hot && hot.snapshot) hot.snapshot(() => app.res ? { v: 1, name: app.fileName, sample: app.sampleId, body: +$('#body').value || 0, set: app.set, mods: app.mods, pick: app.pick, ask: $('#askQ').value } : was || {});
+  if (was && !sample) try { text = sessionStorage.getItem(FILE); } catch { }
+  if (text) { $('#sample').value = ''; await openBuffer(new TextEncoder().encode(text), was.name, null); }
+  else { const id = sample ? was.sample : startId; $('#sample').value = id; await openSample(id); }
+  if (!was || !app.an) return;
+  if (sample || text) {
+    if (was.body && app.parsed.bodies[was.body]) { $('#body').value = was.body; await analyse(was.body); }
+    app.mods = was.mods || []; app.pick = was.pick || null;
+  } else $('#sampleNote').textContent = `This page was updated. Open ${was.name} again to go on with it.`;
+  app.set = { ...DEF, ...was.set }; $('#askQ').value = was.ask || ''; fillSettings(); keep(); recompute();
+}
+if (desktop && desktop.opened) openGiven(); else if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
