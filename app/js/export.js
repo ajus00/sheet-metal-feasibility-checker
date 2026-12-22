@@ -69,8 +69,9 @@ export function toolFile(kind, base, L, S) {
 }
 
 // ---------- the analysis as data ----------
-const ruleJson = r => ({ name: r.name, value: typeof r.v === 'number' ? r3(r.v) : r.v, unit: r.unit, formula: r.how, numbers: r.sub, why: r.why, source: sourcesOf(r.src).map(s => s.t) });
-const askJson = q => ({ question: q.q, answer: q.a, because: q.how });
+const ruleJson = r => ({ name: r.name, value: typeof r.v === 'number' ? r3(r.v) : r.v, unit: r.unit, formula: r.how, numbers: r.sub, why: r.why, source: named(r.src) });
+const named = ids => sourcesOf(ids).map(s => s.full || s.t);
+const askJson = q => ({ question: q.q, answer: q.a, because: q.how, source: named(q.src) });
 export function stripJson(P, set) {
   if (!P) return null; if (!P.win) return { possible: false, reason: P.fail, rejected: dropped(P).map(d => ({ layout: d.name, reason: d.why })) };
   const w = P.win, D = w.detail, c = w.cost;
@@ -86,7 +87,7 @@ export function dieJson(S) {
   if (!S) return null; const p = S.press;
   return {
     press: { load_t: r3(p.t), size_t: p.rated, stroke_mm: p.stroke, shut_height_mm: r3(p.shut), die_shoes_mm: p.bed.map(r3) }, mass_kg: Math.round(S.mass.all), upper_half_kg: Math.round(S.mass.upper), cutting_clearance_mm: r3(S.clearance), strip_lift_mm: r3(S.lift), pieces: partsOf(S).reduce((n, c) => n + c.qty, 0),
-    checks: S.checks.map(c => ({ name: c.name, value: r3(c.v), unit: c.unit, limit: c.lim, result: STATE[c.st].toLowerCase(), formula: c.how, numbers: c.sub, why: c.why, source: sourcesOf(c.src).map(s => s.t) })), decisions: S.reasons.map(askJson),
+    checks: S.checks.map(c => ({ name: c.name, value: r3(c.v), unit: c.unit, limit: c.lim, result: STATE[c.st].toLowerCase(), formula: c.how, numbers: c.sub, why: c.why, source: named(c.src) })), decisions: S.reasons.map(askJson),
     parts: partsOf(S).map((c, i) => ({ n: i + 1, name: c.name, stations: (c.sts || []).map(k => k + 1), pieces: c.qty, material: c.mat === 'bought' ? 'bought part' : c.mat, hardness: c.hard || null, size: c.size, mass_kg: r3(c.kg), standard: c.std || null, rules: c.why.map(ruleJson) })),
   };
 }
@@ -123,7 +124,7 @@ table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:ta
 dl.qa{display:grid;gap:14px;margin:0}dl.qa dt{font-weight:600}dl.qa dd{margin:2px 0 0;color:#474b53;max-width:78ch}ol,ul{padding-left:20px;margin:0}li{margin:0 0 8px;max-width:78ch}.calc{color:#60656e}@media print{body{margin:0;max-width:none;font-size:11pt}h2{break-after:avoid}h3{break-after:avoid}tr,figure,.stats{break-inside:avoid}}`;
 const table = (head, rows, right = []) => `<table><tr>${head.map((h, i) => `<th${right.includes(i) ? ' class="r"' : ''}>${esc(h)}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map((c, i) => `<td${right.includes(i) ? ' class="r"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</table>`;
 const stats = L => `<div class="stats">${L.map(([v, u, t]) => `<div><b>${v}<small>${NB}${u}</small></b><span>${t}</span></div>`).join('')}</div>`;
-const asked = L => `<dl class="qa">${L.map(q => `<div><dt>${esc(q.q)} ${esc(q.a)}</dt><dd>${esc(q.how)}</dd></div>`).join('')}</dl>`;
+const asked = L => `<dl class="qa">${L.map(q => `<div><dt>${esc(q.q)} ${esc(q.a)}</dt><dd>${esc(q.how)}${q.src ? ` <span class="muted">${links(q.src)}</span>` : ''}</dd></div>`).join('')}</dl>`;
 const links = ids => sourcesOf(ids).map(s => (s.u ? `<a href="${esc(s.u)}">${esc(s.t)}</a>` : esc(s.t))).join('; ');
 const calc = r => `${esc(dot(cap(r.how)))}${r.sub && r.sub !== r.how ? ` <span class="calc">${esc(r.sub)}</span>` : ''}`;
 const ruleRows = L => L.map(r => [`<b>${esc(r.name)}</b>`, esc(val(r)), calc(r), esc(r.why || ''), `<span class="muted">${links(r.src)}</span>`]);
@@ -164,8 +165,8 @@ export function reportHtml(app, die = null, pics = []) {
     if (J.bends.length) h += table(['Bend', 'Direction', 'Angle', 'Inside radius', 'K', 'Allowance', 'Length'], J.bends.map(b => [b.n, b.direction, b.angle_deg + '°', b.inside_radius_mm + ' mm', b.k_factor, b.bend_allowance_mm + ' mm', b.length_mm + ' mm']), [2, 3, 4, 5, 6]);
     h += `<h2>Process options</h2><p>Price per part at ${vol} a year, tooling included.</p>${table(['Process', 'Price per part', 'Tooling', 'Lead time', 'Notes'], J.processes.slice().sort((a, b) => (b.feasible - a.feasible) || a.unit_cost_at_volume - b.unit_cost_at_volume).map(p => [`<b>${esc(p.name)}</b>`, p.feasible ? money(p.unit_cost_at_volume) : '–', p.feasible ? money(p.tooling) : '–', esc(p.lead_time), `<span class="muted">${p.feasible ? '' : 'Not feasible: '}${esc(p.notes)}</span>`]), [1, 2])}`;
     if (r.plan) h += stripSection(r.plan, app.set); if (die) h += dieSection(die, pics);
-    const D = r.plan && r.plan.win ? r.plan.win.detail : null; for (const w of [...(D ? Object.values(D.rules) : []), ...(die ? [...die.checks, ...die.comps.flatMap(c => c.why)] : [])]) for (const k of w.src || []) used.add(k);
-    if (used.size) h += `<h2>Sources of the tool design rules</h2>${table(['Source', 'Type'], sourcesOf([...used]).sort((a, b) => Object.keys(KIND).indexOf(a.k) - Object.keys(KIND).indexOf(b.k)).map(s => [s.u ? `<a href="${esc(s.u)}">${esc(s.t)}</a>` : esc(s.t), KIND[s.k]]))}`;
+    const D = r.plan && r.plan.win ? r.plan.win.detail : null; for (const w of [...(D ? [...Object.values(D.rules), ...r.plan.reasons] : []), ...(die ? [...die.checks, ...die.reasons, ...die.comps.flatMap(c => c.why)] : [])]) for (const k of w.src || []) used.add(k);
+    if (used.size) h += `<h2>Sources of the tool design rules</h2>${table(['Source', 'Type'], sourcesOf([...used]).sort((a, b) => Object.keys(KIND).indexOf(a.k) - Object.keys(KIND).indexOf(b.k)).map(s => [s.u ? `<a href="${esc(s.u)}">${esc(s.full || s.t)}</a>` : esc(s.full || s.t), KIND[s.k]]))}`;
   }
   h += `<h2>Limits</h2><p>An early-stage estimate from public design guidelines and textbook models. Material data are typical values, so replace them with mill certificate data. Prices use generic hourly rates and tooling formulas. The die is a first design for discussion: a toolmaker has to check it before steel is cut.</p>`;
   return h + `</body></html>`;

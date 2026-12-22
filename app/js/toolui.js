@@ -15,7 +15,7 @@ const CROSS = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" strok
 const source = ids => sourcesOf(ids).map(s => (s.u ? `<a href="${s.u}" target="_blank" rel="noopener">${esc(s.t)}</a>` : esc(s.t))).join('; ');
 // one line of reasoning: what, how much, the rule, the numbers in it, why it matters, who says so
 export const ruleHtml = r => `<li class="rule"><div><b>${esc(r.name)}</b><span class="num">${esc(val(r))}</span></div><div><p>${esc(dot(cap(r.how)))}${r.sub && r.sub !== r.how ? ` <span class="calc">${esc(r.sub)}</span>` : ''}</p>${r.why ? `<p>${esc(r.why)}</p>` : ''}<p class="src">${source(r.src)}</p></div></li>`;
-const whyHtml = L => L.map(r => `<details class="qa"><summary><span><b>${esc(r.q)}</b><em>${esc(r.a)}</em></span></summary><div>${esc(r.how)}</div></details>`).join('');
+const whyHtml = L => L.map(r => `<details class="qa"><summary><span><b>${esc(r.q)}</b><em>${esc(r.a)}</em></span></summary><div><p>${esc(r.how)}</p>${r.src ? `<p class="src">${source(r.src)}</p>` : ''}</div></details>`).join('');
 const COLORS = { one: 'var(--s1)', two: 'var(--s2)', pair: 'var(--s3)', link: 'var(--s4)', single: 'var(--s5)', double: 'var(--s6)' };
 
 export class Tooling {

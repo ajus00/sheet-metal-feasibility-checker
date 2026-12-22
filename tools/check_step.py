@@ -2,11 +2,13 @@
 valid, and no two parts overlap.
 
     pip install cadquery
+    python tools/check_step.py tray-tooling              # every STEP file in a folder
     python tools/check_step.py tray-tooling/tray-die-set.step [more files]
 
 Exit code 0 when everything is in order, 1 otherwise.
 """
 import sys
+from pathlib import Path
 
 from OCP.Bnd import Bnd_Box
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
@@ -109,7 +111,10 @@ def clashes(parts, limit=LIMIT):
 
 def main(paths):
     wrong = 0
-    for path in paths:
+    files = [f for p in map(Path, paths) for f in (sorted(p.glob("*.step")) if p.is_dir() else [p])]
+    if not files:
+        sys.exit("No STEP files there.")
+    for path in map(str, files):
         parts = read(path)
         bad = invalid(parts)
         hit, tried = clashes(parts)

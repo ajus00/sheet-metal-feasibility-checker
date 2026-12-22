@@ -67,5 +67,5 @@ export const LEGEND = D => [...(D.ops.some(o => o.kind === 'pilot' && o.polys.le
 const INK = { 'metal-fill': '#e4e7ec', 'part-fill': '#cfd5de', 'formed-fill': '#d6e4fb', 'bent-fill': '#aac8f4', 'tool-cut': '#d65410', 'tool-form': '#0a5bd3', 'tool-pilot': '#0b7a4b', ink: '#111216', 'ink-2': '#474b53', 'ink-3': '#60656e', line: '#d9dce1', accent: '#0a5bd3' };
 export function stripSvgFile(plan, width = 1400) {
   const { svg } = planSvg(plan, { width }), css = '<style>text{font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif}.sn{font-size:15px;font-weight:600;fill:#111216}.sl{font-size:13px;fill:#474b53}.dim{font-size:13px;fill:#60656e}</style>';
-  return svg.replace(/var\(--([a-z0-9-]+)\)/g, (m, k) => INK[k] || '#000').replace('<defs>', css + '<defs>');
+  return svg.replace(/var\(--([a-z0-9-]+)\)/g, (m, k) => INK[k] || '#000').replace('<defs>', css + '<defs>').replace('display:block', 'display:block;background:#fff');
 }

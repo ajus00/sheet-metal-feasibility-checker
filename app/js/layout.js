@@ -26,6 +26,18 @@ export const SCRAP = { steel: 0.12, ahss: 0.12, stainless: 0.35, aluminium: 0.35
 export const MAXW = 500, MAXP = 400, MAXT = 6;
 
 // ---------- the part as the strip sees it ----------
+// outline of a face without the bites that holes across its bend lines take out of it: a design change can move
+// such a hole away. lines: [start, direction, length] of the bend lines on this face
+function whole(pts, lines) {
+  for (const [p, d, len] of lines) {
+    const v = pts.map(q => { const r = [q[0] - p[0], q[1] - p[1]], s = dot(r, d); return Math.abs(r[0] * d[1] - r[1] * d[0]) < 1e-3 && s > -1e-3 && s < len + 1e-3 ? s : null; }), on = [...v.keys()].filter(i => v[i] != null); if (on.length < 3) continue;
+    const lo = Math.min(...on.map(i => v[i])), hi = Math.max(...on.map(i => v[i])), drop = new Set();
+    // from one point on the line to the next: a bite, unless it runs from one end of the bend to the other
+    on.forEach((i, k) => { const j = on[(k + 1) % on.length], a = Math.min(v[i], v[j]), b = Math.max(v[i], v[j]); if (a < lo + 1e-3 && b > hi - 1e-3) return; for (let m = (i + 1) % pts.length; m !== j; m = (m + 1) % pts.length) drop.add(m); });
+    pts = pts.filter((_, i) => !drop.has(i));
+  }
+  return pts;
+}
 export function stripPart(design, meas, t) {
   const an = design.an, outer = meas.shape.outer, polys = [...design.facePolys].map(([id, v]) => ({ id, kind: v.kind, pts: v.pts, A: Math.abs(G.area(v.pts)) }));
   const planar = polys.filter(p => p.kind === 'plane' && p.pts.length > 2), maxA = Math.max(...planar.map(p => p.A), 1e-9);
@@ -44,7 +56,7 @@ export function stripPart(design, meas, t) {
   const Lup = bends.filter(b => b.up).reduce((s, b) => s + b.len, 0), Ldn = bends.filter(b => !b.up).reduce((s, b) => s + b.len, 0), hem = bends.filter(b => b.ang > 95), flip = hem.length ? hem.filter(b => !b.up).length > hem.length / 2 : Lup > Ldn * 1.0001;
   // which face each edge of the outline belongs to
   const n = outer.length, eps = Math.min(0.05, t / 20), edgeFace = outer.map((a, i) => { const b = outer[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, q = [(a[0] + b[0]) / 2 - (b[1] - a[1]) / l * eps, (a[1] + b[1]) / 2 + (b[0] - a[0]) / l * eps]; const hit = polys.find(p => p.pts.length > 2 && G.inside(q, p.pts)); return hit ? (hit.kind === 'plane' ? hit.id : -2) : (polys.length > 1 ? -1 : base); });
-  const part = { outer, edgeFace, base, baseArea: pick.p.A, chain, bends, flip, hem: hem.length > 0, Lup, Ldn, holes: meas.holes, area: meas.area, c0: G.centroid(outer), faces: planar.length, deep: pick.deep, facePts: new Map(planar.map(p => [p.id, p.pts])) };
+  const part = { outer, edgeFace, base, baseArea: pick.p.A, chain, bends, flip, hem: hem.length > 0, Lup, Ldn, holes: meas.holes, area: meas.area, c0: G.centroid(outer), faces: planar.length, deep: pick.deep, facePts: new Map(planar.map(p => [p.id, whole(p.pts, bends.flatMap(b => (b.near === p.id ? [[b.p, b.dir, b.len]] : b.far === p.id ? [[[b.p[0] + b.u[0] * b.BA, b.p[1] + b.u[1] * b.BA], b.dir, b.len]] : [])))])) };
   toolFit(part, t); return part;
 }
 // rigid map from the flat pattern to the strip, before the shift into its station
@@ -174,20 +186,27 @@ const basePilots = (part, R) => { const H = part.holes.filter(h => h.type === 'r
 // ---------- the reasoning in words ----------
 const usd = x => '$' + (Math.abs(x) < 1 ? x.toFixed(3) : x.toFixed(2));
 function reasons(L) {
-  const { win: w, part: P, mat, lim, list } = L, D = w.detail, out = [], add = (q, a, how) => out.push({ q, a, how }), n = L.scan[w.type].length;
+  const { win: w, part: P, mat, lim, list } = L, D = w.detail, out = [], add = (q, a, how, src) => out.push({ q, a, how, src }), n = L.scan[w.type].length;
   if (L.kind === 'form' && D.kind === 'form') {
     add('Which face stays flat?', `The ${P.faces > 1 ? 'largest face that keeps every bend one step away' : 'only face'} (${Math.round(P.baseArea).toLocaleString('en')} mm²).`, P.deep > 1 ? 'Some flanges sit behind two bends; the outer one is bent first.' : 'Every flange is one bend away, so nothing already bent has to move again.');
     add('Which side is up?', P.flip ? 'The part is turned over.' : 'As drawn.', P.hem ? 'A hem is pressed flat from above, so it has to fold upwards.' : `${f(Math.max(P.Lup, P.Ldn), 0)} mm of ${f(P.Lup + P.Ldn, 0)} mm bend length then goes down. Cutting from above leaves the burr underneath, which is the inside of a downward bend, where the metal is squeezed instead of stretched.`);
   }
   if (D.kind === 'form') {
-    const g = P.bends.filter(b => Math.abs(turner(P, w.deg).vec(b.dir)[0]) < 0.707).length;
-    add('Why this angle?', `${w.deg}° gives the lowest cost of ${n} angles tried.`, `${g} of ${P.bends.length} bends cross the grain. Along the grain ${mat.short} needs a radius of ${f(lim.par, 2)} mm, across it ${f(lim.per, 2)} mm.`);
+    const g = P.bends.filter(b => Math.abs(turner(P, w.deg).vec(b.dir)[0]) < 0.707).length; const need = r => (r > 0.005 ? `a radius of ${f(r, 2)} mm` : 'no minimum radius');
+    add('Why this angle?', `${w.deg}° gives the lowest cost of ${n} angles tried.`, `${g} of ${P.bends.length} bends cross the grain. Along the grain ${mat.short} needs ${need(lim.par)}, across it ${need(lim.per)}.`);
   } else if (D.kind === 'flat') add('Why this angle?', n > 1 ? `${w.deg}° gives the lowest cost of ${n} angles tried.` : 'A round blank is the same at every angle.', `Pitch ${f(w.p)} mm × width ${f(w.W)} mm uses ${f(w.util * 100, 0)} % of the strip.`);
   const nx = list.find(c => c.type !== w.type); if (nx) add(w === L.auto ? 'Why this carrier?' : 'How does your choice compare?', `${typeName(w)}: ${usd(w.cost.total)} per part.`, `${nx.score < w.score ? 'Cheaper' : 'Next best'} is “${typeName(nx).toLowerCase()}” at ${usd(nx.cost.total)}. ${versus(w, nx)}`);
   for (const T of D.tabs.slice(0, 1)) add('Where does the tab sit?', T.bend != null ? `On the flange of bend ${T.bend + 1}.` : T.link ? 'Between the flat faces of two parts.' : 'On the flat face.', T.bend != null ? 'No edge of the flat face can be reached from the carrier. That flange is therefore cut free and bent in the last station.' : `${f(T.w)} mm wide, as close to the middle of the part as the bends allow, so the part does not swing on the strip.`);
   if (D.cup) add('Why hourglass slots?', 'They let the blank shrink.', `The blank goes from Ø${f(D.cup.db)} to Ø${f(2 * D.cup.Rf)} mm while the cup is drawn. The strip edges move in by ${f(D.cup.shift)} mm on each side, and the pitch stays the same.`);
   if (D.pilots[0]) add('Where are the pilots?', D.pilots[0].hole ? 'In holes of the part.' : D.flat ? 'In the skeleton.' : 'In the carrier.', D.cup ? 'They line the strip up until the first draw. From there the cup itself sits in the die and finds the position.' : D.pilots[0].hole ? 'They are round, large enough and far apart, so no extra strip is needed.' : 'The part’s own holes are not touched, so their size and edge stay as pierced.');
-  add('Why this pitch?', `${f(D.p)} mm = part ${f(D.w)} mm + ${f(D.p - D.w)} mm.`, D.flat ? D.rules.web.why : `${D.rules.slot.why} ${D.rules.slot.sub}.`); return out;
+  add('Why this order of stations?', ...order(P, D));
+  const gap = D.flat ? D.rules.web : D.rules.slot; add('Why this pitch?', `${f(D.p)} mm = part ${f(D.w)} mm + ${f(D.p - D.w)} mm.`, D.flat ? gap.why : `${gap.why} ${gap.sub}.`, gap.src); return out;
+}
+function order(P, D) {
+  if (D.cup) return ['Slots, draws, sizing, holes, then the trim.', 'The slots come first, so that the blank can shrink while it is drawn. The holes wait until the cup has its shape, because drawing would pull them out of round. The flange is cut last: until then it holds the cup on the strip.', ['own']];
+  if (D.flat) return ['Pilots and holes, then the blank.', 'The strip still holds the part while its holes are pierced, so they sit exactly where the pilots put them. The part drops out of the last station.', ['afshari']];
+  const B = D.ops.filter(o => o.kind === 'form').flatMap(o => o.items), along = B.some(b => Math.abs(b.dir[0]) > 0.707), across = B.some(b => Math.abs(b.dir[0]) <= 0.707), holes = D.ops.some(o => o.kind === 'pierce');
+  return [`${holes ? 'Holes, cuts' : 'Cuts'}, bends, then the cut-off.`, [holes ? 'Holes are cleanest in flat metal, and an edge has to be free before it can be bent.' : 'An edge has to be free before it can be bent.', P.deep > 1 ? 'The bends farthest from the flat face come first, so no tool has to reach around a flange that is already bent.' : '', along && across ? 'Bends across the feed come before bends along it, which need more room for their tools.' : '', 'The cut-off is last, because the strip has to carry the part.'].filter(Boolean).join(' '), ['yang']];
 }
 // what makes b dearer than a
 export function versus(a, b) {

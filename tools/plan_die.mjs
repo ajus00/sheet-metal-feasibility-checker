@@ -20,7 +20,8 @@ const wrap = (text, pad = '', width = 100) => {
 };
 const title = s => `\n${s}\n${'-'.repeat(s.length)}`;
 const columns = rows => { const n = rows[0].map((_, k) => Math.max(...rows.map(r => plain(r[k]).length))); return rows.map(r => '  ' + r.map((c, k) => (k ? plain(c).padStart(n[k]) : plain(c).padEnd(n[k]))).join('  ')).join('\n'); };
-const ruleText = r => [`  ${plain(r.name)}: ${plain(w.val(r))}`.trimEnd(), wrap(`${w.dot(w.cap(r.how))}${r.sub && r.sub !== r.how ? ` ${r.sub}` : ''}`, '      '), ...(r.why ? [wrap(r.why, '      ')] : []), ...w.sourcesOf(r.src).map(s => wrap(`Source: ${s.t}${s.u ? ` ${s.u}` : ''}`, '      '))].join('\n');
+const cited = ids => w.sourcesOf(ids).map(s => wrap(`Source: ${s.full || s.t}${s.u ? ` ${s.u}` : ''}`, '      '));
+const ruleText = r => [`  ${plain(r.name)}: ${plain(w.val(r))}`.trimEnd(), wrap(`${w.dot(w.cap(r.how))}${r.sub && r.sub !== r.how ? ` ${r.sub}` : ''}`, '      '), ...(r.why ? [wrap(r.why, '      ')] : []), ...cited(r.src)].join('\n');
 
 // every fix the app suggests, applied until none is left (the "Apply all fixes" button)
 function fixAll(an, base, set) {
@@ -52,7 +53,7 @@ export function filesOf({ app, plan: L, die: S }) {
 }
 
 export function text({ app, plan: L, die: S }, rules = false) {
-  const r = app.res, out = [], say = (...a) => out.push(...a), asked = list => { for (const q of list) say(wrap(`${q.q} ${q.a}`, '  '), wrap(q.how, '      ')); };
+  const r = app.res, out = [], say = (...a) => out.push(...a), asked = list => { for (const q of list) say(wrap(`${q.q} ${q.a}`, '  '), wrap(q.how, '      '), ...(rules ? cited(q.src) : [])); };
   say(`${app.fileName}: ${plain(r.verdict.label)} (score ${r.verdict.score} of 100)`); if (!r.ok) return [...out, ...r.issues.map(i => `  ${plain(i.title)}`)].join('\n');
   if (app.mods.length) say(`With ${app.mods.length} design change${app.mods.length > 1 ? 's' : ''}: ${app.mods.map(m => plain(m.label)).join('; ')}`);
   const no = w.dropped(L); say(title('Strip layout'));

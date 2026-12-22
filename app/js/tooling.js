@@ -3,11 +3,14 @@
 import * as Mt from './materials.js';
 
 export const KIND = { standard: 'International standard', company: 'Company standard', textbook: 'Textbook or course notes', paper: 'Research paper or thesis', catalogue: 'Supplier catalogue', physics: 'Calculated from the physics', own: 'Rule of this app' };
+// t is the short name next to a rule, full the entry in the list of sources
 export const TSRC = {
   course: { k: 'textbook', t: 'Press tool design notes, Sathyabama University (Unit 4)', u: 'https://www.sathyabama.ac.in/sites/default/files/course-material/2020-10/UNIT%204_20.pdf' },
   lecture: { k: 'textbook', t: 'Punch and die design, lecture notes', u: 'https://www.slideshare.net/slideshow/punch-and-die-design1pptx/259185496' },
-  bolj: { k: 'paper', t: 'Jundi & Alaiwi (2024), Math. Model. Eng. Probl. 11(5), with the plate formulas of Boljanovic', u: 'https://doi.org/10.18280/mmep.110513' },
-  ming: { k: 'textbook', t: '4Ming forming handbook, cutting, after Semmlinger & Hellwig', u: 'https://4ming.de/en/forming-handbook/cutting' },
+  bolj: { k: 'paper', t: 'Jundi & Alaiwi (2024)', full: 'Jundi & Alaiwi (2024), Design and analysis of compound die to produce L-shape product with 3 holes, Math. Model. Eng. Probl. 11(5)', u: 'https://doi.org/10.18280/mmep.110513' },
+  ming: { k: 'textbook', t: '4Ming forming handbook, cutting', full: '4Ming forming handbook, cutting: forces, stripping, clearance, stress and buckling of punches', u: 'https://4ming.de/en/forming-handbook/cutting' },
+  mingr: { k: 'textbook', t: '4Ming forming handbook, die radius', full: '4Ming forming handbook, die radius in deep drawing', u: 'https://4ming.de/en/forming-handbook/optimal-die-plate-radius/' },
+  siebel: { k: 'paper', t: 'Siebel, in Rančić et al. (2006)', full: 'Siebel’s blank holder pressure, in Rančić, Janković & Stoiljković (2006), J. Technology of Plasticity 31', u: 'https://atm-journal.uns.ac.rs/index.php/atm/article/view/jtp.2006.31.1-2.8' },
   kalp: { k: 'textbook', t: 'Kalpakjian & Schmid, Manufacturing Engineering and Technology', u: '' },
   misumi: { k: 'catalogue', t: 'MISUMI press die technical data, pp. 1083–1086', u: 'https://th.misumi-ec.com/en/pdf/tech/press/en/p1083-1086.pdf' },
   springs: { k: 'catalogue', t: 'HPC Europe, die springs to ISO 10243, medium load', u: 'https://shop.hpceurope.com/pdf/gb/R204.pdf' },
@@ -19,11 +22,11 @@ export const TSRC = {
   iso: { k: 'standard', t: 'ISO 4762 screws, ISO 8734 dowels, ISO 7379 shoulder screws, ISO 273 clearance holes', u: '' },
   adient: { k: 'company', t: 'Johnson Controls, now Adient: stamping die standard, 2012', u: 'https://www.adient.com/wp-content/uploads/2021/11/AE_Metals-Stamping-Global_2012.pdf' },
   mursix: { k: 'company', t: 'Mursix die design standard, 2018', u: 'https://docs.marketpath.com/3f2ae714-828e-4d6c-a56f-dc41a01f37f8/document/6f174f5b-e1b3-4f43-be4a-a6090decea80/mursixdiedesignstandards1.pdf' },
-  naranje: { k: 'paper', t: 'Naranje & Kumar (2012), Am. J. Intelligent Systems 2(2)', u: 'https://doi.org/10.5923/j.ajis.20120202.01' },
-  yang: { k: 'paper', t: 'Yang & Hinduja (2023), Int. J. Adv. Manuf. Technol. 124', u: 'https://doi.org/10.1007/s00170-022-10389-8' },
-  afshari: { k: 'paper', t: 'Afshari & Arezoo (2025), Scientific Reports', u: 'https://doi.org/10.1038/s41598-025-13328-1' },
-  ktu: { k: 'paper', t: 'Leonavičius (2021), progressive die thesis, Kaunas University of Technology', u: 'https://epubl.ktu.edu/object/elaba:95657961' },
-  ijert: { k: 'paper', t: 'Mastanamma et al. (2012), Design and analysis of progressive tool, IJERT 1(6)', u: 'https://doi.org/10.17577/IJERTV1IS6067' },
+  naranje: { k: 'paper', t: 'Naranje & Kumar (2012)', full: 'Naranje & Kumar (2012), A knowledge based system for selection of components of deep drawing die, Am. J. Intell. Syst. 2(2)', u: 'https://doi.org/10.5923/j.ajis.20120202.01' },
+  yang: { k: 'paper', t: 'Yang & Hinduja (2023)', full: 'Yang & Hinduja (2023), Sequence planning of sheet metal parts manufactured using progressive dies, Int. J. Adv. Manuf. Technol. 124', u: 'https://doi.org/10.1007/s00170-022-10389-8' },
+  afshari: { k: 'paper', t: 'Afshari & Arezoo (2025)', full: 'Afshari & Arezoo (2025), Automatic strip layout design in progressive dies using the grouping genetic algorithm, Scientific Reports', u: 'https://doi.org/10.1038/s41598-025-13328-1' },
+  ktu: { k: 'paper', t: 'Leonavičius (2021)', full: 'Leonavičius (2021), Case analysis and modernization of progressive die, master’s thesis, Kaunas University of Technology', u: 'https://epubl.ktu.edu/object/elaba:95657961' },
+  ijert: { k: 'paper', t: 'Mastanamma et al. (2012)', full: 'Mastanamma, Prasada Rao & Venkateswara Rao (2012), Design and analysis of progressive tool, IJERT 1(6)', u: 'https://doi.org/10.17577/IJERTV1IS6067' },
   physics: { k: 'physics', t: 'Strength of materials', u: '' },
   own: { k: 'own', t: 'Rule of this app, not a standard: compare it with your shop standard', u: '' },
 };
@@ -48,10 +51,10 @@ export function stripRules(mat, t, H) {
   const list = {
     slot,
     wall: say('wall', 'Die steel between openings', Math.max(5, 3 * t + 2), 'mm', 'largest of 3t + 2 mm and 5 mm', `3·${f(t, 2)} + 2 = ${f(3 * t + 2, 2)} mm`, 'Less steel between two openings cracks in service, so the second cut moves to a later station. Automotive standards ask for 10 mm.', ['own', 'adient']),
-    pilot: say('pilot', 'Pilot diameter', pil, 'mm', 'largest of 3 mm, 2t and strip length/40, next standard size', `2t = ${f(2 * t, 2)} mm; ${f(H, 0)}/40 = ${f(H / 40, 1)} mm`, 'The pilots pull every station into the same position. They must be strong enough to drag the strip.', ['own', 'adient']),
-    land: say('land', 'Metal beside a pilot hole', land, 'mm', 'largest of 1.5t and 2 mm', `1.5·${f(t, 2)} = ${f(1.5 * t, 2)} mm`, 'Thinner metal tears when the pilot corrects the strip.', ['ktu']),
+    pilot: say('pilot', 'Pilot diameter', pil, 'mm', 'largest of 3 mm, 2t and strip length/40, next standard size', `2t = ${f(2 * t, 2)} mm; ${f(H, 0)}/40 = ${f(H / 40, 1)} mm`, 'The pilots pull every station into the same position. They must be strong enough to drag the strip. Automotive standards ask for at least 10 mm.', ['own', 'adient']),
+    land: say('land', 'Metal beside a pilot hole', land, 'mm', 'largest of 1.5t and 2 mm', `1.5·${f(t, 2)} = ${f(1.5 * t, 2)} mm`, 'Thinner metal tears when the pilot corrects the strip.', ['ktu', 'own']),
     carrier: say('carrier', 'Carrier width', car, 'mm', 'pilot diameter + 2 × land', `${f(pil)} + 2·${f(land, 2)} = ${f(pil + 2 * land, 2)} mm`, 'The carrier moves the parts through the die and holds the pilot holes.', ['ktu', 'own']),
-    trim: say('trim', 'Trim at the strip edge', Math.max(1.5, 1.5 * t), 'mm', 'largest of 1.5t and 1.5 mm', `1.5·${f(t, 2)} = ${f(1.5 * t, 2)} mm`, 'Enough scrap for a clean cut on both edges of the punch.', ['ktu', 'course']),
+    trim: say('trim', 'Trim at the strip edge', Math.max(1.5, 1.5 * t), 'mm', 'largest of 1.5t and 1.5 mm', `1.5·${f(t, 2)} = ${f(1.5 * t, 2)} mm`, 'Enough scrap for a clean cut on both edges of the punch.', ['ktu', 'lecture']),
     tab: say('tab', 'Narrowest tab', Math.max(5, 4 * t), 'mm', 'largest of 4t and 5 mm', `4·${f(t, 2)} = ${f(4 * t, 2)} mm`, 'A narrower tab bends when the strip lifts and feeds.', ['own']),
     bend: say('bend', 'Tab to bend line', soft + over, 'mm', 'largest of 3 mm and 2t, plus the overlap; 2t beside a bend that goes up', `${f(soft, 2)} + ${f(over, 2)} = ${f(soft + over, 2)} mm`, 'The die needs steel between the pocket for the bent flange and the edge that cuts the tab.', ['own']),
     over: say('over', 'Overlap of two cuts', over, 'mm', 'largest of 0.5t and 0.5 mm', `0.5·${f(t, 2)} = ${f(0.5 * t, 2)} mm`, 'Two punches that share a line overlap a little, so no sliver is left at the joint.', ['own']),
@@ -63,7 +66,7 @@ export function webRules(t, lead, H) {
   const k = lead < 64 ? 1.25 : 1.5, web = Math.max(1, k * t), edge = Math.max(1.2, t + 0.015 * H);
   return {
     web: say('web', 'Web between blanks', step(web, 0.1), 'mm', 'B = 1.25t for a pitch below 64 mm, 1.5t above, at least 1 mm', `${k}·${f(t, 2)} = ${f(k * t, 2)} mm`, 'A thinner web twists into the die and jams the strip.', ['course']),
-    edge: say('edge', 'Web at the strip edge', step(edge, 0.1), 'mm', 'A = t + 0.015·H, at least 1.2 mm', `${f(t, 2)} + 0.015·${f(H, 0)} = ${f(t + 0.015 * H, 2)} mm`, 'The skeleton must stay stiff enough to pull through the die.', ['course', 'lecture']),
+    edge: say('edge', 'Web at the strip edge', step(edge, 0.1), 'mm', 'A = t + 0.015·H, at least 1.2 mm', `${f(t, 2)} + 0.015·${f(H, 0)} = ${f(t + 0.015 * H, 2)} mm`, 'The skeleton must stay stiff enough to pull through the die.', ['lecture']),
   };
 }
 // cutting clearance per side (share of thickness comes with the material)

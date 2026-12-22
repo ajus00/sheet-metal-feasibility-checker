@@ -34,18 +34,6 @@ jobs:
           go test -v .
       - name: Try the app
         run: desktop/try_app.ps1
-      - name: Temporary, compare with the build on Linux and show the window
-        run: |
-          Get-ChildItem -Recurse -File desktop/web, desktop/rsrc_windows_amd64.syso | Get-FileHash -Algorithm SHA256 | ForEach-Object { "HASH $($_.Hash.ToLower()) $($_.Path.Replace('\', '/').Split('/desktop/')[1])" }
-          go version -m desktop/dist/SheetMetalChecker.exe | ForEach-Object { "MOD $_" }
-          Add-Type -AssemblyName System.Drawing
-          $b = [System.Drawing.Image]::FromFile("$pwd/desktop/dist/try/window.png")
-          $m = New-Object System.IO.MemoryStream
-          $c = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
-          $q = New-Object System.Drawing.Imaging.EncoderParameters 1
-          $q.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 60L
-          $b.Save($m, $c, $q)
-          [Convert]::ToBase64String($m.ToArray()) -split '(.{4000})' | Where-Object { $_ } | ForEach-Object { "PIC $_" }
       - uses: actions/upload-artifact@v7
         with:
           name: SheetMetalChecker
@@ -64,9 +52,23 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: SheetMetalChecker
-      - run: gh release create "$GITHUB_REF_NAME" SheetMetalChecker.exe --repo "$GITHUB_REPOSITORY" --title "Sheet Metal Feasibility Checker ${GITHUB_REF_NAME#v}" --generate-notes
+      - name: Publish the .exe with this version's part of the changelog
         env:
           GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo 'For Windows, download `SheetMetalChecker.exe`: one file, no installation, no internet needed. It is not signed, so Windows may stop it the first time. Choose **More info**, then **Run anyway**.'
+            # lines wrapped in the file are joined, because a release shows every line break
+            awk -v v="## ${GITHUB_REF_NAME#v} " '
+              index($0, v) == 1 { on = 1; next }
+              /^## / { on = 0 }
+              on && /^  / { sub(/^ +/, " "); printf "%s", $0; next }
+              on { printf "\n%s", $0 }' CHANGELOG.md | sed "s#](docs/#](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/#g"
+            echo
+            echo "SHA-256: \`$(sha256sum SheetMetalChecker.exe | cut -d ' ' -f 1)\`"
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" SheetMetalChecker.exe --repo "$GITHUB_REPOSITORY" --title "Sheet Metal Feasibility Checker ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"

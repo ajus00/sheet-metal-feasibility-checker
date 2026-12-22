@@ -32,7 +32,7 @@
 .vlabel{display:flex;align-items:center;gap:8px;font-size:1.125rem;font-weight:600;color:var(--ink)}
 .vlabel svg{flex:none}
 .vsub{font-size:.9375rem;color:var(--ink-2)}
-.minis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr));gap:16px 20px}
+.minis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:16px 20px}
 .mini b{white-space:nowrap}
 .mini b{display:block;font-size:1.375rem;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.2}
 .mini span{font-size:.875rem;color:var(--ink-3)}
@@ -163,5 +163,5 @@ h4{margin:28px 0 8px;font-size:1.0625rem;font-weight:600;letter-spacing:-.01em;c
 .method-grid{display:grid;gap:10px}
 .method-grid table td,.method-grid table th{padding:10px 12px}
 .foot p{max-width:70ch}
-.stat.long b{font-size:clamp(2rem,1.5rem + 1.6vw,2.75rem);white-space:nowrap}
+.stat b{white-space:nowrap}.stat.long b{font-size:clamp(2rem,1.5rem + 1.6vw,2.75rem)}
 .vnote{position:absolute;inset:auto 24px 50%;translate:0 50%;margin:0;text-align:center;font-size:.9375rem;color:var(--ink-2)}
