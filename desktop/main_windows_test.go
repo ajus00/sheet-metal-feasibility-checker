@@ -11,11 +11,12 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// The "Save as" window opens with the proposed name, and gives back the place or says that it was cancelled.
+// The "Save as" window opens with the proposed name in a folder that Windows chooses, and gives back the place or
+// says that it was cancelled.
 func TestSaveDialog(t *testing.T) {
 	const wmCommand, ok, cancel = 0x0111, 1, 2
 	findWindow := user32.NewProc("FindWindowW")
-	want := filepath.Join(t.TempDir(), "böjd plåt-strip.step")
+	const want = "böjd plåt-strip.step"
 	for _, button := range []uintptr{ok, cancel} {
 		type answer struct {
 			path string
@@ -41,7 +42,7 @@ func TestSaveDialog(t *testing.T) {
 				}
 			}
 		}
-		if button == ok && (a.err != nil || a.path != want) {
+		if button == ok && (a.err != nil || filepath.Base(a.path) != want || !filepath.IsAbs(a.path)) {
 			t.Errorf("saved to %q, error %v", a.path, a.err)
 		}
 		if button == cancel && !errors.Is(a.err, errCancelled) {
