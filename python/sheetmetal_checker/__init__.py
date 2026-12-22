@@ -20,7 +20,7 @@ from .pipeline import evaluate, prepare
 from .process import app_rates
 from .tooling import ToolingError, ToolingPlan
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 __all__ = ["Part", "Result", "ToolingError", "ToolingPlan", "load_part", "materials_table", "report", "summary",
            "MATERIALS", "by_id", "evaluate", "prepare", "app_rates", "drawn", "geom2d", "materials", "mesh",
            "pipeline", "process", "recognition", "rules", "step", "strip", "tooling"]
