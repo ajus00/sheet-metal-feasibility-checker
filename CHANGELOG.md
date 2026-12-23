@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 (2026-12-22)
+## 1.1.0 (2026-12-23)
 
 * **Strip optimiser.** Every way of carrying the part (carrier on one or both sides, two parts on a
   shared carrier, linked parts, blanks in one or two rows, cups) at every 2° of part angle, priced
