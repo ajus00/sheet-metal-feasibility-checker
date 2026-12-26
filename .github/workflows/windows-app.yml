@@ -1,5 +1,5 @@
 # Builds SheetMetalChecker.exe on Windows and tries it there: the window opens, a sample part goes through,
-# the strip, the die and the report are saved. A version tag (v1.2.3) puts the .exe on the releases page. The tag
+# the strip, the die, the page to sign and the report are saved. A version tag (v1.2.3) puts the .exe on the releases page. The tag
 # may also come from a release made by hand on GitHub: its title, text and .exe are then filled in here.
 name: Windows app
 
